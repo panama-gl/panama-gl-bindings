@@ -1,0 +1,73 @@
+<project xmlns="https://maven.apache.org/POM/4.0.0" xmlns:xsi="https://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>org.jzy3d</groupId>
+		<artifactId>panama-gl-bindings</artifactId>
+		<version>1.4.2</version>
+	</parent>
+
+	<!-- Optional : Mesa for Windows x86_64 and ARM64 (llvmpipe, d3d12, zink, lavapipe), see README.md -->
+	<artifactId>panama-gl-bindings-windows-mesa</artifactId>
+	<name>Panama GL Bindings for Windows - Mesa DLL (optional)</name>
+
+	<properties>
+		<!-- Written by "mesa_windows.py fetch", not committed -->
+		<mesa.bundles>${project.basedir}/build/mesa</mesa.bundles>
+	</properties>
+
+	<build>
+		<resources>
+			<resource>
+				<directory>${mesa.bundles}</directory>
+			</resource>
+		</resources>
+	</build>
+
+	<profiles>
+		<!-- -Dmesa.required : fail if a bundle is missing, so that the deployed jar is never empty -->
+		<profile>
+			<id>mesa-required</id>
+			<activation>
+				<property>
+					<name>mesa.required</name>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-enforcer-plugin</artifactId>
+						<version>3.5.0</version>
+						<executions>
+							<execution>
+								<id>mesa-bundles</id>
+								<phase>validate</phase>
+								<goals>
+									<goal>enforce</goal>
+								</goals>
+								<configuration>
+									<rules>
+										<requireFilesExist>
+											<message>Mesa bundles missing : run "python3 mesa_windows.py fetch --version ${mesa.version}" in panama-gl-bindings-windows-mesa</message>
+											<files>
+												<file>${mesa.bundles}/natives/windows-x86_64/mesa-llvmpipe/bundle.properties</file>
+												<file>${mesa.bundles}/natives/windows-x86_64/mesa-d3d12/bundle.properties</file>
+												<file>${mesa.bundles}/natives/windows-x86_64/mesa-zink/bundle.properties</file>
+												<file>${mesa.bundles}/natives/windows-x86_64/mesa-lavapipe/bundle.properties</file>
+												<file>${mesa.bundles}/natives/windows-aarch64/mesa-llvmpipe/bundle.properties</file>
+												<file>${mesa.bundles}/natives/windows-aarch64/mesa-d3d12/bundle.properties</file>
+												<file>${mesa.bundles}/natives/windows-aarch64/mesa-zink/bundle.properties</file>
+												<file>${mesa.bundles}/natives/windows-aarch64/mesa-lavapipe/bundle.properties</file>
+											</files>
+										</requireFilesExist>
+									</rules>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+</project>

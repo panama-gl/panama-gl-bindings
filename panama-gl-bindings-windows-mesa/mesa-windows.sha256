@@ -1,0 +1,10 @@
+# SHA-256 of the archives of mmozeiko/build-mesa, checked by mesa_windows.py before extraction
+# 26.3.1 : computed at the first download by the CI (the release publishes no checksum)
+d55141861f4f3c9b1495a20830184926f012dc52ac756860707fddf60e15b0ba  mesa-d3d12-arm64-26.3.1.7z
+844d490ff220409218b89c9ece52eb4d3674a9bd3786fddbec288c12da606712  mesa-d3d12-x64-26.3.1.7z
+bbf2deb5e5e3ea5a1e117a60ca6ed49c155e0dc62eed9c72db32ca2d201ccec1  mesa-lavapipe-arm64-26.3.1.7z
+edbf9dc491e346f725730a7cc264e16baba1a7e8df9789153bbd38fb26ab9d3d  mesa-lavapipe-x64-26.3.1.7z
+c74c960c0416f3fa7f55dd877c34bbb1408f097cdf20a5638cd10ac1c90ae3c5  mesa-llvmpipe-arm64-26.3.1.7z
+08145a3717e0c1be0d97b74b53070f14eb39cb2f7de22f84fe20d1a581299c12  mesa-llvmpipe-x64-26.3.1.7z
+c5d1b076eb6d0671e843fb974a71da13d8b2b02665016fe82d7244df54023a9d  mesa-zink-arm64-26.3.1.7z
+52c9cb0734611c260a2380378fb2dd8f7267341b8cf83ce2e7f36cf7e3c212cc  mesa-zink-x64-26.3.1.7z
