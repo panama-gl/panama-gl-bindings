@@ -17,6 +17,8 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<jdk.version>22</jdk.version>
+		<!-- Release of mmozeiko/build-mesa embedded by panama-gl-bindings-windows-mesa -->
+		<mesa.version>26.3.1</mesa.version>
 	</properties>
 
 	<modules>
@@ -25,6 +27,7 @@
 		<module>panama-gl-bindings-macos</module>
 		<module>panama-gl-bindings-windows</module>
 		<module>panama-gl-bindings-windows-freeglut</module>
+		<module>panama-gl-bindings-windows-mesa</module>
 	</modules>
 
 	<dependencies>

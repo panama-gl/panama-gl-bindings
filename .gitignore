@@ -33,3 +33,7 @@ target/
 *.iml
 **/.DS_Store
 .claude/
+
+# Mesa bundles and archives, downloaded by mesa_windows.py
+panama-gl-bindings-windows-mesa/build/
+__pycache__/

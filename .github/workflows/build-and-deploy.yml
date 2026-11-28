@@ -28,8 +28,31 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      # Mesa for Windows (panama-gl-bindings-windows-mesa) : the archives of the release pinned by
+      # mesa.version in pom.xml, verified against mesa-windows.sha256, are not committed
+      - name: Test the Mesa packaging script
+        run: python3 -m unittest discover -s panama-gl-bindings-windows-mesa -v
+
+      - name: Read the Mesa version
+        run: echo "MESA_VERSION=$(sed -n 's:.*<mesa.version>\(.*\)</mesa.version>.*:\1:p' pom.xml)" >> $GITHUB_ENV
+
+      - name: Cache the Mesa archives
+        uses: actions/cache@v4
+        with:
+          path: panama-gl-bindings-windows-mesa/build/downloads
+          key: mesa-windows-${{ env.MESA_VERSION }}-${{ hashFiles('panama-gl-bindings-windows-mesa/mesa-windows.sha256') }}
+
+      - name: Fetch Mesa for Windows
+        run: python3 panama-gl-bindings-windows-mesa/mesa_windows.py fetch --version "$MESA_VERSION"
+
       - name: Build
-        run: mvn --batch-mode --no-transfer-progress package -DskipTests
+        run: mvn --batch-mode --no-transfer-progress package -DskipTests -Dmesa.required
+
+      - name: Verify the Mesa jar
+        run: |
+          python3 panama-gl-bindings-windows-mesa/mesa_windows.py verify --version "$MESA_VERSION" \
+            panama-gl-bindings-windows-mesa/target/panama-gl-bindings-windows-mesa-*.jar
+          ls -la panama-gl-bindings-windows-mesa/target/*.jar
 
   deploy:
     runs-on: ubuntu-latest
@@ -70,8 +93,22 @@ jobs:
           </settings>
           EOF
 
+      # Mesa for Windows (panama-gl-bindings-windows-mesa) : the archives of the release pinned by
+      # mesa.version in pom.xml, verified against mesa-windows.sha256, are not committed
+      - name: Read the Mesa version
+        run: echo "MESA_VERSION=$(sed -n 's:.*<mesa.version>\(.*\)</mesa.version>.*:\1:p' pom.xml)" >> $GITHUB_ENV
+
+      - name: Cache the Mesa archives
+        uses: actions/cache@v4
+        with:
+          path: panama-gl-bindings-windows-mesa/build/downloads
+          key: mesa-windows-${{ env.MESA_VERSION }}-${{ hashFiles('panama-gl-bindings-windows-mesa/mesa-windows.sha256') }}
+
+      - name: Fetch Mesa for Windows
+        run: python3 panama-gl-bindings-windows-mesa/mesa_windows.py fetch --version "$MESA_VERSION"
+
       - name: Deploy
-        run: mvn --batch-mode --no-transfer-progress deploy -DskipTests -Denv.MAVEN_REPO_URL=${{ secrets.FTP_URL }}
+        run: mvn --batch-mode --no-transfer-progress deploy -DskipTests -Dmesa.required -Denv.MAVEN_REPO_URL=${{ secrets.FTP_URL }}
 
   # Rerun the build and tests of panama-gl against the bindings just deployed
   # (see the repository_dispatch trigger of its ci.yml). Dispatching to another
