@@ -1,10 +1,13 @@
 name: Build and Deploy
 
+# Cascade : the bindings are built and deployed on Windows, then the CI of panama-gl is triggered
+# on macOS only (see its repository_dispatch trigger). Run it by hand to start the cascade.
 on:
   push:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 # Limit concurrent deployments on the same branch
 concurrency:
@@ -13,7 +16,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: read
 
@@ -28,10 +34,15 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       # Mesa for Windows (panama-gl-bindings-windows-mesa) : the archives of the release pinned by
       # mesa.version in pom.xml, verified against mesa-windows.sha256, are not committed
       - name: Test the Mesa packaging script
-        run: python3 -m unittest discover -s panama-gl-bindings-windows-mesa -v
+        run: python -m unittest discover -s panama-gl-bindings-windows-mesa -v
 
       - name: Read the Mesa version
         run: echo "MESA_VERSION=$(sed -n 's:.*<mesa.version>\(.*\)</mesa.version>.*:\1:p' pom.xml)" >> $GITHUB_ENV
@@ -43,22 +54,25 @@ jobs:
           key: mesa-windows-${{ env.MESA_VERSION }}-${{ hashFiles('panama-gl-bindings-windows-mesa/mesa-windows.sha256') }}
 
       - name: Fetch Mesa for Windows
-        run: python3 panama-gl-bindings-windows-mesa/mesa_windows.py fetch --version "$MESA_VERSION"
+        run: python panama-gl-bindings-windows-mesa/mesa_windows.py fetch --version "$MESA_VERSION"
 
       - name: Build
         run: mvn --batch-mode --no-transfer-progress package -DskipTests -Dmesa.required
 
       - name: Verify the Mesa jar
         run: |
-          python3 panama-gl-bindings-windows-mesa/mesa_windows.py verify --version "$MESA_VERSION" \
+          python panama-gl-bindings-windows-mesa/mesa_windows.py verify --version "$MESA_VERSION" \
             panama-gl-bindings-windows-mesa/target/panama-gl-bindings-windows-mesa-*.jar
           ls -la panama-gl-bindings-windows-mesa/target/*.jar
 
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     needs: build
-    # Only on push to main, never on pull requests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # On push to main, and by hand on main (cascade), never on pull requests
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     environment: panama-ftp-env
     permissions:
       contents: read
@@ -73,6 +87,11 @@ jobs:
           java-version: '22'
           distribution: 'temurin'
           cache: 'maven'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       # The server id "panama-ftp" must match the distributionManagement id in pom.xml
       - name: Configure Maven settings
@@ -105,7 +124,7 @@ jobs:
           key: mesa-windows-${{ env.MESA_VERSION }}-${{ hashFiles('panama-gl-bindings-windows-mesa/mesa-windows.sha256') }}
 
       - name: Fetch Mesa for Windows
-        run: python3 panama-gl-bindings-windows-mesa/mesa_windows.py fetch --version "$MESA_VERSION"
+        run: python panama-gl-bindings-windows-mesa/mesa_windows.py fetch --version "$MESA_VERSION"
 
       - name: Deploy
         run: mvn --batch-mode --no-transfer-progress deploy -DskipTests -Dmesa.required -Denv.MAVEN_REPO_URL=${{ secrets.FTP_URL }}
@@ -124,6 +143,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PANAMA_GL_DISPATCH_TOKEN }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The secret PANAMA_GL_DISPATCH_TOKEN is missing : the CI of panama-gl is not triggered"
+            exit 1
+          fi
           gh api repos/panama-gl/panama-gl/dispatches \
             -f event_type=bindings-deployed \
             -f "client_payload[sha]=${{ github.sha }}" \
