@@ -9,7 +9,7 @@
 
 	<!-- Optional : freeglut.dll for Windows x86_64 and ARM64, see README.md -->
 	<artifactId>panama-gl-bindings-windows-freeglut</artifactId>
-	<name>Panama GL Bindings for Windows - freeglut DLL (optional)</name>
+	<name>Panama GL Bindings for Windows : freeglut DLL</name>
 
 	<dependencies>
 	</dependencies>

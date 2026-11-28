@@ -9,7 +9,7 @@
 
 	<!-- Optional : Mesa for Windows x86_64 and ARM64 (llvmpipe, d3d12, zink, lavapipe), see README.md -->
 	<artifactId>panama-gl-bindings-windows-mesa</artifactId>
-	<name>Panama GL Bindings for Windows - Mesa DLL (optional)</name>
+	<name>Panama GL Bindings for Windows : Mesa DLL</name>
 
 	<properties>
 		<!-- Written by "mesa_windows.py fetch", not committed -->
