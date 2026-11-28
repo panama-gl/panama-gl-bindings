@@ -18,12 +18,14 @@ platform=windows-x86_64
 source=https://github.com/mmozeiko/build-mesa/releases/download/26.3.1/mesa-llvmpipe-x64-26.3.1.7z
 # the libraries PanamaGL loads, in this order
 load=opengl32.dll
+# the EGL library, opened only for an EGL context
+egl.library=libEGL.dll
 # SHA-256 and size of each file of the bundle
 file.opengl32.dll=<sha-256>
 size.opengl32.dll=<bytes>
 ```
 
-Bundles of Vulkan drivers have an empty `load` and a `vulkan.icd` key naming the ICD manifest given to the Vulkan loader.
+The OpenGL bundles also contain the EGL library of Mesa, `libEGL.dll`, named by the `egl.library` key but not in `load` : it is only opened for an EGL context (`panama-gl-wrappers-egl`), after the `opengl32.dll` of the bundle. Bundles of Vulkan drivers have an empty `load` and a `vulkan.icd` key naming the ICD manifest given to the Vulkan loader.
 
 ## Using it
 

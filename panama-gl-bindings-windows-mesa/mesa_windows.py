@@ -43,8 +43,12 @@ DRIVERS = OPENGL_DRIVERS + VULKAN_DRIVERS
 # CPU names of the archives, and of Java (os.arch normalized by PanamaGL)
 CPUS = {"x64": "x86_64", "arm64": "aarch64"}
 
-# DLLs of the archives that PanamaGL does not use : EGL and OpenGL ES for Windows
-EXCLUDED = {"libegl.dll", "libglesv1_cm.dll", "libglesv2.dll"}
+# DLLs of the archives that PanamaGL does not use : OpenGL ES for Windows
+EXCLUDED = {"libglesv1_cm.dll", "libglesv2.dll"}
+
+# The EGL library of Mesa : part of the OpenGL bundles, but not loaded with them. PanamaGL opens it
+# only for an EGL context (panama-gl-wrappers-egl), after the opengl32.dll of the bundle.
+EGL = "libegl.dll"
 
 MANIFEST = "bundle.properties"
 
@@ -99,8 +103,8 @@ def select_files(extracted, driver):
 
 
 def load_order(names):
-    """Libraries loaded by PanamaGL : the dependencies first, opengl32.dll last."""
-    dlls = [n for n in names if n.lower().endswith(".dll")]
+    """Libraries loaded by PanamaGL : the dependencies first, opengl32.dll last, not libEGL.dll."""
+    dlls = [n for n in names if n.lower().endswith(".dll") and n.lower() != EGL]
     return sorted(dlls, key=lambda n: (n.lower() == "opengl32.dll", n.lower()))
 
 
@@ -124,6 +128,9 @@ def write_bundle(extracted, driver, cpu, version, out, source=""):
         names.append(f.name)
     if driver in OPENGL_DRIVERS:
         lines.append("load=" + ",".join(load_order(names)))
+        egl = [n for n in names if n.lower() == EGL]
+        if egl:
+            lines.append("egl.library=" + egl[0])
     else:
         lines.append("load=")
         icd = [n for n in names if n.lower().endswith(".json")]
@@ -205,9 +212,12 @@ def verify(location, version=None, expected=True):
         for lib in filter(None, props.get("load", "").split(",")):
             if lib not in files:
                 errors.append(f"{manifest} : load refers to {lib}, not in the bundle")
-        icd = props.get("vulkan.icd")
-        if icd and icd not in files:
-            errors.append(f"{manifest} : vulkan.icd refers to {icd}, not in the bundle")
+        for key in ("vulkan.icd", "egl.library"):
+            ref = props.get(key)
+            if ref and ref not in files:
+                errors.append(f"{manifest} : {key} refers to {ref}, not in the bundle")
+        if name and name.replace("mesa-", "") in OPENGL_DRIVERS and expected and not props.get("egl.library"):
+            errors.append(f"{manifest} : no egl.library")
         found.add(f"{platform}/{name}")
         print(f"{folder} : {len(files)} files, load={props.get('load')}")
     if expected:

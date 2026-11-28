@@ -45,12 +45,16 @@ class TestBundle(unittest.TestCase):
     def manifest(self, folder):
         return mw.parse_manifest((folder / mw.MANIFEST).read_text())
 
-    def test_opengl_bundle_keeps_the_dlls_next_to_opengl32_but_egl_and_gles(self):
+    def test_opengl_bundle_keeps_the_dlls_next_to_opengl32_but_gles(self):
         folder = mw.write_bundle(self.opengl_archive(), "llvmpipe", "x86_64", "26.3.1", self.out)
 
         self.assertEqual(self.out / "natives" / "windows-x86_64" / "mesa-llvmpipe", folder)
-        self.assertEqual({"opengl32.dll", "dxil.dll", mw.MANIFEST}, {p.name for p in folder.iterdir()})
+        self.assertEqual({"opengl32.dll", "dxil.dll", "libEGL.dll", mw.MANIFEST},
+                         {p.name for p in folder.iterdir()})
         props = self.manifest(folder)
+        # libEGL.dll is in the bundle, but only opened for an EGL context
+        self.assertEqual("libEGL.dll", props["egl.library"])
+        self.assertIn("file.libEGL.dll", props)
         self.assertEqual("mesa-llvmpipe", props["bundle"])
         self.assertEqual("26.3.1", props["version"])
         self.assertEqual("windows-x86_64", props["platform"])
@@ -153,6 +157,14 @@ class TestVerify(unittest.TestCase):
         ok, err = self.verify(version="27.0.0", expected=False)
         self.assertFalse(ok)
         self.assertIn("expected 27.0.0", err)
+
+    def test_egl_library_refers_to_a_file_of_the_bundle(self):
+        (self.folder / "libEGL.dll").write_bytes(b"egl")
+        m = self.folder / mw.MANIFEST
+        m.write_text(m.read_text() + "egl.library=libEGL.dll\n")
+        ok, err = self.verify(expected=False)
+        self.assertFalse(ok)
+        self.assertIn("egl.library refers to libEGL.dll", err)
 
     def test_load_list_refers_to_a_file_of_the_bundle(self):
         m = self.folder / mw.MANIFEST
